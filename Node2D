@@ -1,0 +1,253 @@
+extends Control
+
+@onready var home = $HomeScreen
+@onready var start_bg = $Starting
+@onready var trees_bg = $TreesAdded
+@onready var solar_bg = $SolarPanelAdded
+
+@onready var menu = $Control
+@onready var play = $Control/TextureButton
+@onready var opt = $Control/TextureButton2
+@onready var quit = $Control/TextureButton3
+
+# particles
+@onready var t1 = $TreeParticle
+@onready var t2 = $TreeParticle2
+@onready var t3 = $TreeParticle3
+@onready var t4 = $TreeParticle4
+@onready var t5 = $TreeParticle5
+@onready var t6 = $TreeParticle6
+@onready var t7 = $TreeParticle7
+@onready var t8 = $TreeParticle8
+
+@onready var p1 = $PanelParticle
+@onready var p2 = $PanelParticle3
+
+var ui
+var tree_btn
+var panel_btn
+var no_tree_btn
+var no_panel_btn
+var label
+
+
+func _ready():
+	home.visible = true
+	menu.visible = true
+	start_bg.visible = false
+	trees_bg.visible = false
+	solar_bg.visible = false
+
+	stop_tree_particles()
+	stop_panel_particles()
+
+	play.pressed.connect(_play)
+	opt.pressed.connect(_opt)
+	quit.pressed.connect(_quit)
+
+	make_ui()
+
+
+func make_ui():
+	ui = Control.new()
+	ui.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ui.visible = false
+	add_child(ui)
+
+	label = Label.new()
+	label.text = "Make Delhi Green!"
+	label.position = Vector2(10, 10)
+	ui.add_child(label)
+
+	# ADD TREE
+	tree_btn = Button.new()
+	tree_btn.text = "🌳 Add Trees"
+	tree_btn.position = Vector2(30, 60)
+	tree_btn.size = Vector2(200, 50)
+	tree_btn.pressed.connect(_trees)
+	ui.add_child(tree_btn)
+
+	var tree_style = StyleBoxFlat.new()
+	tree_style.bg_color = Color(0.2, 0.7, 0.3)
+	tree_style.corner_radius_top_left = 10
+	tree_style.corner_radius_top_right = 10
+	tree_style.corner_radius_bottom_left = 10
+	tree_style.corner_radius_bottom_right = 10
+	tree_btn.add_theme_stylebox_override("normal", tree_style)
+
+	# DON'T ADD TREE
+	no_tree_btn = Button.new()
+	no_tree_btn.text = "❌ Don't Add Trees"
+	no_tree_btn.position = Vector2(30, 120)
+	no_tree_btn.size = Vector2(200, 50)
+	no_tree_btn.pressed.connect(_lose)
+	ui.add_child(no_tree_btn)
+
+	var red_style = StyleBoxFlat.new()
+	red_style.bg_color = Color(0.8, 0.2, 0.2)
+	red_style.corner_radius_top_left = 10
+	red_style.corner_radius_top_right = 10
+	red_style.corner_radius_bottom_left = 10
+	red_style.corner_radius_bottom_right = 10
+	no_tree_btn.add_theme_stylebox_override("normal", red_style)
+
+	# ADD PANEL
+	panel_btn = Button.new()
+	panel_btn.text = "☀️ Add Solar"
+	panel_btn.position = Vector2(30, 200)
+	panel_btn.size = Vector2(200, 50)
+	panel_btn.visible = false
+	panel_btn.pressed.connect(_panels)
+	ui.add_child(panel_btn)
+
+	var panel_style = StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.9, 0.7, 0.2)
+	panel_style.corner_radius_top_left = 10
+	panel_style.corner_radius_top_right = 10
+	panel_style.corner_radius_bottom_left = 10
+	panel_style.corner_radius_bottom_right = 10
+	panel_btn.add_theme_stylebox_override("normal", panel_style)
+
+	# DON'T ADD PANEL
+	no_panel_btn = Button.new()
+	no_panel_btn.text = "❌ Don't Add Solar"
+	no_panel_btn.position = Vector2(30, 260)
+	no_panel_btn.size = Vector2(200, 50)
+	no_panel_btn.visible = false
+	no_panel_btn.pressed.connect(_lose)
+	ui.add_child(no_panel_btn)
+
+	no_panel_btn.add_theme_stylebox_override("normal", red_style)
+
+
+func _play():
+	home.visible = false
+	menu.visible = false
+	start_bg.visible = true
+	ui.visible = true
+	label.text = "start by planting trees"
+
+
+func _trees():
+	tree_btn.disabled = true
+	no_tree_btn.disabled = true
+
+	t1.emitting = true
+	t2.emitting = true
+	t3.emitting = true
+	t4.emitting = true
+	t5.emitting = true
+	t6.emitting = true
+	t7.emitting = true
+	t8.emitting = true
+
+	await get_tree().process_frame
+
+	start_bg.visible = false
+	trees_bg.visible = true
+
+	label.text = "now add solar panels"
+
+	await get_tree().create_timer(1).timeout
+	stop_tree_particles()
+
+	panel_btn.visible = true
+	no_panel_btn.visible = true
+
+
+func _panels():
+	panel_btn.disabled = true
+	no_panel_btn.disabled = true
+
+	p1.emitting = true
+	p2.emitting = true
+
+	await get_tree().process_frame
+
+	trees_bg.visible = false
+	solar_bg.visible = true
+
+	label.text = "you win!"
+
+	await get_tree().create_timer(1).timeout
+	stop_panel_particles()
+
+	end_screen()
+
+
+func _lose():
+	show_lose_screen()
+
+
+func stop_tree_particles():
+	t1.emitting = false
+	t2.emitting = false
+	t3.emitting = false
+	t4.emitting = false
+	t5.emitting = false
+	t6.emitting = false
+	t7.emitting = false
+	t8.emitting = false
+
+
+func stop_panel_particles():
+	p1.emitting = false
+	p2.emitting = false
+
+
+func show_lose_screen():
+	var s = get_viewport_rect().size
+
+	# RED FLASH
+	var red = ColorRect.new()
+	red.color = Color(1, 0, 0, 0.6)
+	red.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ui.add_child(red)
+
+	await get_tree().create_timer(0.5).timeout
+
+	# LOSE TEXT
+	var txt = Label.new()
+	txt.text = "YOU LOSE!"
+	txt.position = Vector2(0, s.y * 0.4)
+	txt.size = Vector2(s.x, 60)
+	txt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ui.add_child(txt)
+
+	var again = Button.new()
+	again.text = "Try Again"
+	again.position = Vector2(s.x/2 - 100, s.y * 0.55)
+	again.size = Vector2(200, 50)
+	again.pressed.connect(func(): get_tree().reload_current_scene())
+	ui.add_child(again)
+
+
+func end_screen():
+	var s = get_viewport_rect().size
+
+	var dark = ColorRect.new()
+	dark.color = Color(0,0,0,0.5)
+	dark.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ui.add_child(dark)
+
+	var txt = Label.new()
+	txt.text = "Delhi is green now!"
+	txt.position = Vector2(0, s.y * 0.3)
+	txt.size = Vector2(s.x, 50)
+	txt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ui.add_child(txt)
+
+	var again = Button.new()
+	again.text = "Play again"
+	again.position = Vector2(s.x/2 - 100, s.y * 0.55)
+	again.size = Vector2(200, 50)
+	again.pressed.connect(func(): get_tree().reload_current_scene())
+	ui.add_child(again)
+
+
+func _opt():
+	print("no options yet")
+
+
+func _quit():
+	get_tree().quit()
